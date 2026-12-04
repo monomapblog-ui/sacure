@@ -264,13 +264,12 @@ def fix_shobun():
 
 
 def fix_ippai():
-    src = "/root/.claude/uploads/1db07409-6d1e-5d98-92a7-465fca194ddc/870a39fc-_________________.doc"
+    src = "/root/.claude/uploads/1db07409-6d1e-5d98-92a7-465fca194ddc/13e86b23-_________________________.doc"
     dst = f"{OUTPUT_DIR}/アルファロッカー_一廃収集運搬処理委託契約書_261204.docx"
 
-    # まず.docを.docxに変換
-    import subprocess, tempfile, shutil
-    tmp_docx = "/tmp/870a39fc-_________________.docx"
-    if not __import__('os').path.exists(tmp_docx):
+    import subprocess, os
+    tmp_docx = "/tmp/13e86b23-_________________________.docx"
+    if not os.path.exists(tmp_docx):
         result = subprocess.run(
             ['soffice', '--headless', '--convert-to', 'docx', '--outdir', '/tmp', src],
             capture_output=True, text=True
@@ -280,117 +279,126 @@ def fix_ippai():
             print(result.stderr)
             return
 
-    # フォント変数
-    HG_EE = ('<w:r><w:rPr><w:rFonts w:eastAsia="HG創英角ｺﾞｼｯｸUB"'
-             ' w:cs="HG創英角ｺﾞｼｯｸUB"'
-             ' w:ascii="HG創英角ｺﾞｼｯｸUB"'
-             ' w:hAnsi="HG創英角ｺﾞｼｯｸUB"/>'
-             '<w:color w:val="EE0000"/></w:rPr>')
-    HG_FF = ('<w:r><w:rPr><w:rFonts w:eastAsia="HG創英角ｺﾞｼｯｸUB"'
-             ' w:cs="HG創英角ｺﾞｼｯｸUB"'
-             ' w:ascii="HG創英角ｺﾞｼｯｸUB"'
-             ' w:hAnsi="HG創英角ｺﾞｼｯｸUB"/>'
-             '<w:color w:val="FF0000"/></w:rPr>')
-    HG_FF2 = ('<w:r><w:rPr><w:rFonts w:ascii="HG創英角ｺﾞｼｯｸUB"'
-              ' w:hAnsi="HG創英角ｺﾞｼｯｸUB"'
-              ' w:cs="HG創英角ｺﾞｼｯｸUB"'
-              ' w:eastAsia="HG創英角ｺﾞｼｯｸUB"/>'
-              '<w:color w:val="FF0000"/></w:rPr>')
-    HG_EE_SZ = ('<w:r><w:rPr><w:rFonts w:eastAsia="HG創英角ｺﾞｼｯｸUB"'
-                ' w:cs="HG創英角ｺﾞｼｯｸUB"'
-                ' w:ascii="HG創英角ｺﾞｼｯｸUB"'
-                ' w:hAnsi="HG創英角ｺﾞｼｯｸUB"/>'
-                '<w:color w:val="EE0000"/><w:szCs w:val="21"/></w:rPr>')
-    MS_SZ = ('<w:r><w:rPr><w:rFonts w:ascii="ＭＳ 明朝;MS Mincho"'
-             ' w:hAnsi="ＭＳ 明朝;MS Mincho"'
-             ' w:cs="ＭＳ 明朝;MS Mincho"/>'
-             '<w:szCs w:val="21"/></w:rPr>')
-    # MS_CS: cs-first (kg/, /kg)
-    MS_CS = '<w:r><w:rPr><w:rFonts w:cs="ＭＳ 明朝;MS Mincho" w:ascii="ＭＳ 明朝;MS Mincho" w:hAnsi="ＭＳ 明朝;MS Mincho"/></w:rPr>'
-    # MS: ascii-first (月, 円, （税別）)
-    MS = '<w:r><w:rPr><w:rFonts w:ascii="ＭＳ 明朝;MS Mincho" w:hAnsi="ＭＳ 明朝;MS Mincho" w:cs="ＭＳ 明朝;MS Mincho"/></w:rPr>'
+    # フォント変数 (13e86b23はMS明朝のみ、eastAsiaなし)
+    MS_ascii = ('<w:r><w:rPr>'
+                '<w:rFonts w:ascii="ＭＳ 明朝;MS Mincho"'
+                ' w:hAnsi="ＭＳ 明朝;MS Mincho"'
+                ' w:cs="ＭＳ 明朝;MS Mincho"/>'
+                '</w:rPr>')
+    MS_cs = ('<w:r><w:rPr>'
+             '<w:rFonts w:cs="ＭＳ 明朝;MS Mincho"'
+             ' w:ascii="ＭＳ 明朝;MS Mincho"'
+             ' w:hAnsi="ＭＳ 明朝;MS Mincho"/>'
+             '</w:rPr>')
+    MS_ascii_SZ = ('<w:r><w:rPr>'
+                   '<w:rFonts w:ascii="ＭＳ 明朝;MS Mincho"'
+                   ' w:hAnsi="ＭＳ 明朝;MS Mincho"'
+                   ' w:cs="ＭＳ 明朝;MS Mincho"/>'
+                   '<w:szCs w:val="21"/>'
+                   '</w:rPr>')
+    MS_cs_SZ = ('<w:r><w:rPr>'
+                '<w:rFonts w:cs="ＭＳ 明朝;MS Mincho"'
+                ' w:ascii="ＭＳ 明朝;MS Mincho"'
+                ' w:hAnsi="ＭＳ 明朝;MS Mincho"/>'
+                '<w:szCs w:val="21"/>'
+                '</w:rPr>')
     R0 = '<w:r><w:rPr></w:rPr>'
 
     replacements = []
 
-    # 1) 契約日: 2026年4月1日 → 2026年12月4日（EE0000+R0パターン）
-    old_date = (HG_EE + '<w:t>2026</w:t></w:r>' + R0 + '<w:t>年　</w:t></w:r>'
-                + HG_EE + '<w:t>4</w:t></w:r>' + R0 + '<w:t>月　</w:t></w:r>'
-                + HG_EE + '<w:t>1</w:t></w:r>' + R0 + '<w:t>日</w:t></w:r>')
-    new_date = (HG_EE + '<w:t>2026</w:t></w:r>' + R0 + '<w:t>年　</w:t></w:r>'
-                + HG_EE + '<w:t>12</w:t></w:r>' + R0 + '<w:t>月　</w:t></w:r>'
-                + HG_EE + '<w:t>4</w:t></w:r>' + R0 + '<w:t>日</w:t></w:r>')
+    # 1) 契約日: 2026年2月1日 → 2026年12月4日（R0パターン）
+    old_date = (R0 + '<w:t>2026</w:t></w:r>' + R0 + '<w:t>年　</w:t></w:r>'
+                + R0 + '<w:t>2</w:t></w:r>' + R0 + '<w:t>月　</w:t></w:r>'
+                + R0 + '<w:t>1</w:t></w:r>' + R0 + '<w:t>日</w:t></w:r>')
+    new_date = (R0 + '<w:t>2026</w:t></w:r>' + R0 + '<w:t>年　</w:t></w:r>'
+                + R0 + '<w:t>12</w:t></w:r>' + R0 + '<w:t>月　</w:t></w:r>'
+                + R0 + '<w:t>4</w:t></w:r>' + R0 + '<w:t>日</w:t></w:r>')
     replacements.append((old_date, new_date))
 
-    # 2) 甲の店名: 株式会社〇〇〇 → 株式会社アルファロッカーシステム（HG_FF2 ascii first）
-    replacements.append((
-        HG_FF2 + '<w:t>株式会社〇〇〇</w:t></w:r>',
-        HG_FF2 + '<w:t>株式会社アルファロッカーシステム</w:t></w:r>'
-    ))
+    # 2) 甲欄 (Style19 12全角スペース) → 株式会社アルファロッカーシステム
+    old_ko = R0 + '<w:t>　　　　　　　　　　　　</w:t></w:r>'
+    new_ko = R0 + '<w:t>株式会社アルファロッカーシステム</w:t></w:r>'
+    replacements.append((old_ko, new_ko))
 
-    # 3) 甲の所在地: 東京都〇〇区〇〇 〇-〇〇-〇 → 3拠点
-    old_addr = (HG_FF2 + '<w:t>東京都〇〇区〇〇 〇</w:t></w:r>'
-                + HG_FF + '<w:t>-</w:t></w:r>'
-                + HG_FF2 + '<w:t>〇〇</w:t></w:r>'
-                + HG_FF + '<w:t>-</w:t></w:r>'
-                + HG_FF2 + '<w:t>〇</w:t></w:r>')
-    new_addr = (HG_FF2 + '<w:t>①新宿区市谷柳町11</w:t></w:r>'
+    # 3) 店名: 大東建託 鵜の木 産後ケア施設 → 3拠点
+    old_tenname = (MS_ascii
+                   + '<w:t>　　　　　　店　名　：　'
+                   '大東建託　鵜の木　産後ケア施設'
+                   '</w:t></w:r>')
+    new_tenname = (MS_ascii
+                   + '<w:t>　　　　　　店　名　：　'
+                   '①牛込柳町倉庫'
+                   '</w:t></w:r>'
+                   + BR
+                   + MS_ascii + '<w:t>②新宿事務所（永谷ビル3F）</w:t></w:r>'
+                   + BR
+                   + MS_ascii + '<w:t>③横浜分室</w:t></w:r>')
+    replacements.append((old_tenname, new_tenname))
+
+    # 4) 所在地: 大田区鵜の木1-23-15 → 3拠点住所
+    old_addr = (MS_ascii + '<w:t>大田区鵜の木</w:t></w:r>'
+                + MS_cs + '<w:t>1-23-15</w:t></w:r>')
+    new_addr = (MS_ascii + '<w:t>新宿区市谷柳町11</w:t></w:r>'
                 + BR
-                + HG_FF2 + '<w:t>②新宿区歌舞伎町2-45-5</w:t></w:r>'
+                + MS_ascii + '<w:t>新宿区歌舞伎町2-45-5</w:t></w:r>'
                 + BR
-                + HG_FF2 + '<w:t>③横浜市中区長者町5丁目48番地</w:t></w:r>')
+                + MS_ascii + '<w:t>横浜市中区長者町5丁目48番地</w:t></w:r>')
     replacements.append((old_addr, new_addr))
 
-    # 4) 予定数量: 1000 kg/月 → スポット（都度）
-    old_yotei = (HG_FF + '<w:t>1000</w:t></w:r>'
-                 + MS_CS + '<w:t>kg/</w:t></w:r>'
-                 + MS + '<w:t>月</w:t></w:r>')
-    new_yotei = HG_FF + '<w:t>スポット（都度）</w:t></w:r>'
+    # 5) 予定数量: 45L 約30袋/月 → スポット（都度）
+    old_yotei = (MS_cs + '<w:t xml:space="preserve">45L </w:t></w:r>'
+                 + MS_ascii + '<w:t>約</w:t></w:r>'
+                 + MS_cs + '<w:t>30</w:t></w:r>'
+                 + MS_ascii + '<w:t>袋</w:t></w:r>'
+                 + MS_cs + '<w:t>/</w:t></w:r>'
+                 + MS_ascii + '<w:t>月</w:t></w:r>')
+    new_yotei = MS_ascii + '<w:t>スポット（都度）</w:t></w:r>'
     replacements.append((old_yotei, new_yotei))
 
-    # 5) 単価: 40円/kg（税別） → 60,000円/回（税別）
-    old_tanka = (HG_FF + '<w:t>40</w:t></w:r>'
-                 + MS + '<w:t>円</w:t></w:r>'
-                 + MS_CS + '<w:t>/kg</w:t></w:r>'
-                 + MS + '<w:t>　（税別）</w:t></w:r>')
-    new_tanka = (HG_FF + '<w:t>60,000円/回</w:t></w:r>'
-                 + MS + '<w:t>　（税別）</w:t></w:r>')
+    # 6) 単価: 45L 350円/袋（税別）→ 60,000円/回（税別）
+    old_tanka = (MS_cs + '<w:t>45L 350</w:t></w:r>'
+                 + MS_ascii + '<w:t>円</w:t></w:r>'
+                 + MS_cs + '<w:t>/</w:t></w:r>'
+                 + MS_ascii + '<w:t>袋　（税別）</w:t></w:r>')
+    new_tanka = MS_ascii + '<w:t>60,000円/回（税別）</w:t></w:r>'
     replacements.append((old_tanka, new_tanka))
 
-    # 6) 有効期間開始: 2026年4月1日 → 2026年12月1日（szCsバリアント、20+26分割、日は全角１）
-    # ascii-first HG (EE0000+szCs) の変数
-    HG_EE_SZ2 = ('<w:r><w:rPr><w:rFonts w:ascii="HG創英角ｺﾞｼｯｸUB"'
-                 ' w:hAnsi="HG創英角ｺﾞｼｯｸUB"'
-                 ' w:cs="HG創英角ｺﾞｼｯｸUB"'
-                 ' w:eastAsia="HG創英角ｺﾞｼｯｸUB"/>'
-                 '<w:color w:val="EE0000"/><w:szCs w:val="21"/></w:rPr>')
-    old_start = (HG_EE_SZ + '<w:t>20</w:t></w:r>' + HG_EE_SZ + '<w:t>26</w:t></w:r>'
-                 + MS_SZ + '<w:t>年</w:t></w:r>' + MS_SZ + '<w:t>　</w:t></w:r>'
-                 + HG_EE_SZ + '<w:t>4</w:t></w:r>'
-                 + MS_SZ + '<w:t>月</w:t></w:r>' + MS_SZ + '<w:t>　</w:t></w:r>'
-                 + HG_EE_SZ2 + '<w:t>１</w:t></w:r>'
-                 + MS_SZ + '<w:t>日</w:t></w:r>')
-    new_start = (HG_EE_SZ + '<w:t>20</w:t></w:r>' + HG_EE_SZ + '<w:t>26</w:t></w:r>'
-                 + MS_SZ + '<w:t>年</w:t></w:r>' + MS_SZ + '<w:t>　</w:t></w:r>'
-                 + HG_EE_SZ + '<w:t>12</w:t></w:r>'
-                 + MS_SZ + '<w:t>月</w:t></w:r>' + MS_SZ + '<w:t>　</w:t></w:r>'
-                 + HG_EE_SZ2 + '<w:t>１</w:t></w:r>'
-                 + MS_SZ + '<w:t>日</w:t></w:r>')
+    # 7) 有効期間開始: 2026年2月1日から → 2026年12月1日から（szCsバリアント）
+    old_start = (MS_cs_SZ + '<w:t>20</w:t></w:r>'
+                 + MS_cs_SZ + '<w:t>26</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>年</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>　</w:t></w:r>'
+                 + MS_cs_SZ + '<w:t>2</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>月</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>　</w:t></w:r>'
+                 + MS_cs_SZ + '<w:t>1</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>日</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>　から　</w:t></w:r>')
+    new_start = (MS_cs_SZ + '<w:t>20</w:t></w:r>'
+                 + MS_cs_SZ + '<w:t>26</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>年</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>　</w:t></w:r>'
+                 + MS_cs_SZ + '<w:t>12</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>月</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>　</w:t></w:r>'
+                 + MS_cs_SZ + '<w:t>1</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>日</w:t></w:r>'
+                 + MS_ascii_SZ + '<w:t>　から　</w:t></w:r>')
     replacements.append((old_start, new_start))
 
-    # 7) 有効期間終了: 2027年3月31日 → 2027年11月30日（szCsバリアント）
-    old_end = (HG_EE_SZ + '<w:t>2027</w:t></w:r>'
-               + MS_SZ + '<w:t>年　</w:t></w:r>'
-               + HG_EE_SZ + '<w:t>3</w:t></w:r>'
-               + MS_SZ + '<w:t>月　</w:t></w:r>'
-               + HG_EE_SZ + '<w:t>31</w:t></w:r>'
-               + MS_SZ + '<w:t>日　まで</w:t></w:r>')
-    new_end = (HG_EE_SZ + '<w:t>2027</w:t></w:r>'
-               + MS_SZ + '<w:t>年　</w:t></w:r>'
-               + HG_EE_SZ + '<w:t>11</w:t></w:r>'
-               + MS_SZ + '<w:t>月　</w:t></w:r>'
-               + HG_EE_SZ + '<w:t>30</w:t></w:r>'
-               + MS_SZ + '<w:t>日　まで</w:t></w:r>')
+    # 8) 有効期間終了: 2027年1月31日まで → 2027年11月30日まで
+    old_end = (MS_cs_SZ + '<w:t>2027</w:t></w:r>'
+               + MS_ascii_SZ + '<w:t>年　</w:t></w:r>'
+               + MS_cs_SZ + '<w:t>1</w:t></w:r>'
+               + MS_ascii_SZ + '<w:t>月　</w:t></w:r>'
+               + MS_cs_SZ + '<w:t>31</w:t></w:r>'
+               + MS_ascii_SZ + '<w:t>日　まで</w:t></w:r>')
+    new_end = (MS_cs_SZ + '<w:t>2027</w:t></w:r>'
+               + MS_ascii_SZ + '<w:t>年　</w:t></w:r>'
+               + MS_cs_SZ + '<w:t>11</w:t></w:r>'
+               + MS_ascii_SZ + '<w:t>月　</w:t></w:r>'
+               + MS_cs_SZ + '<w:t>30</w:t></w:r>'
+               + MS_ascii_SZ + '<w:t>日　まで</w:t></w:r>')
     replacements.append((old_end, new_end))
 
     save_docx(tmp_docx, dst, replacements)
